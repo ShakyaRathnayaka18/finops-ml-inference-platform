@@ -1,0 +1,49 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+
+# Datasets & Heavy Model Artifacts (tracked via S3 / MLflow, not Git)
+data/raw/
+data/processed/**/*.parquet
+data/processed/**/*.csv
+data/processed/**/*.jsonl
+artifacts/
+mlruns/
+mlartifacts/
+*.onnx
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.bin
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Terraform
+infra/terraform/.terraform/
+infra/terraform/**/.terraform/
+infra/terraform/**/*.tfstate
+infra/terraform/**/*.tfstate.*
+infra/terraform/**/*.tfvars
+!infra/terraform/**/*.tfvars.example
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

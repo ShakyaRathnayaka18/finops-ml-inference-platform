@@ -1,0 +1,9 @@
+project_name        = "finops-ml"
+environment         = "dev"
+aws_region          = "us-east-1"
+container_image_tag = "latest"
+desired_count       = 1
+ecs_cpu             = 256
+ecs_memory          = 512
+fraud_threshold     = "0.705"
+drift_psi_critical  = 0.25

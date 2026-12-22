@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "FinOps ML Dashboards"
+    orgId: 1
+    folder: "FinOps ML"
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

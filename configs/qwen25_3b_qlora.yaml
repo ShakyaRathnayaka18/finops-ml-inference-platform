@@ -1,0 +1,48 @@
+# Track A: QLoRA Fine-Tuning Configuration (Google Colab Free T4 15GB Profile)
+experiment_name: finops-slm-invoice-extraction
+seed: 42
+
+model:
+  base_model_id: Qwen/Qwen2.5-3B-Instruct
+  max_seq_length: 1024
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_compute_dtype: float16
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: none
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+training:
+  num_train_epochs: 3
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  learning_rate: 0.0002
+  lr_scheduler_type: cosine
+  warmup_ratio: 0.05
+  weight_decay: 0.01
+  logging_steps: 10
+  eval_strategy: epoch
+  save_strategy: epoch
+  fp16: true
+
+data:
+  train_path: data/processed/invoices/train.jsonl
+  val_path: data/processed/invoices/val.jsonl
+  test_path: data/processed/invoices/test.jsonl
+
+export:
+  adapter_dir: artifacts/slm/qwen25-3b-invoice-lora
+  gguf_quantization: Q4_K_M
+  gguf_output_path: artifacts/slm/qwen25-3b-invoice-q4_k_m.gguf

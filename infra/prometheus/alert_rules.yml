@@ -1,0 +1,32 @@
+groups:
+  - name: finops_ml_drift_and_latency
+    rules:
+      - alert: HighFeatureDataDriftPSI
+        expr: finops_feature_drift_psi > 0.25
+        for: 30s
+        labels:
+          severity: critical
+          track: fraud_onnx
+        annotations:
+          summary: "Critical input feature drift detected (PSI > 0.25)"
+          description: "Feature {{ $labels.feature }} PSI reached {{ $value | printf \"%.3f\" }}, exceeding critical threshold 0.25. Retraining review required."
+
+      - alert: WarningFeatureDataDriftPSI
+        expr: finops_feature_drift_psi > 0.10
+        for: 1m
+        labels:
+          severity: warning
+          track: fraud_onnx
+        annotations:
+          summary: "Moderate input feature drift detected (PSI > 0.10)"
+          description: "Feature {{ $labels.feature }} PSI reached {{ $value | printf \"%.3f\" }}."
+
+      - alert: FraudInferenceP95LatencyBreach
+        expr: histogram_quantile(0.95, sum(rate(finops_inference_latency_seconds_bucket{model="fraud_onnx"}[2m])) by (le)) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+          track: fraud_onnx
+        annotations:
+          summary: "Fraud ONNX inference p95 latency exceeded 50ms SLO"
+          description: "Observed p95 latency is {{ $value | printf \"%.4f\" }}s (target < 0.050s)."

@@ -1,0 +1,54 @@
+# Track B: Payment Fraud Detection Training Configuration
+experiment_name: finops-fraud-detection
+seed: 42
+
+data:
+  source: synthetic            # synthetic | openml
+  train_path: data/processed/fraud/train.csv
+  val_path: data/processed/fraud/val.csv
+  test_path: data/processed/fraud/test.csv
+  drifted_path: data/processed/fraud/drifted_batch.csv
+  target_column: is_fraud
+  feature_columns:
+    - amount
+    - hour_of_day
+    - tx_velocity_1h
+    - geo_distance_km
+    - device_trust_score
+    - account_age_days
+    - card_present
+    - is_international
+    - merchant_risk_score
+
+cv:
+  n_splits: 5
+  stratified: true
+  primary_metric: pr_auc
+
+models:
+  logistic_regression:
+    C: 1.0
+    class_weight: balanced
+    max_iter: 1000
+  xgboost:
+    n_estimators: 300
+    max_depth: 6
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+  lightgbm:
+    n_estimators: 300
+    num_leaves: 31
+    learning_rate: 0.05
+    subsample: 0.8
+  pytorch_mlp:
+    hidden_dims: [64, 32]
+    dropout: 0.2
+    epochs: 20
+    batch_size: 256
+    lr: 0.001
+
+export:
+  onnx_output_path: artifacts/fraud/fraud_model.onnx
+  opset_version: 17
+  max_p95_latency_ms: 50.0

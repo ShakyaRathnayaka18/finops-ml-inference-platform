@@ -1,0 +1,157 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.03 },
+              { "color": "red", "value": 0.05 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "id": 1,
+      "title": "Fraud ONNX Inference Latency (p50 / p95 / p99 vs 50ms SLO)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(finops_inference_latency_seconds_bucket{model=\"fraud_onnx\"}[2m])) by (le))",
+          "legendFormat": "p50",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(finops_inference_latency_seconds_bucket{model=\"fraud_onnx\"}[2m])) by (le))",
+          "legendFormat": "p95 (SLO < 50ms)",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(finops_inference_latency_seconds_bucket{model=\"fraud_onnx\"}[2m])) by (le))",
+          "legendFormat": "p99",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "id": 2,
+      "title": "Fraud Inference Request Rate & Decisions",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum(rate(finops_inference_requests_total{model=\"fraud_onnx\"}[1m])) by (status)",
+          "legendFormat": "requests ({{status}})",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(finops_fraud_predictions_total[1m])) by (decision)",
+          "legendFormat": "decision ({{decision}})",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 0.1 },
+              { "color": "red", "value": 0.25 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 14, "x": 0, "y": 8 },
+      "id": 3,
+      "title": "Feature Data Drift — Population Stability Index (PSI)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "finops_feature_drift_psi",
+          "legendFormat": "{{feature}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 0.15 },
+              { "color": "red", "value": 0.3 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 10, "x": 14, "y": 8 },
+      "id": 4,
+      "title": "Latest KS-Test Drift Statistic by Feature",
+      "type": "bargauge",
+      "targets": [
+        {
+          "expr": "finops_feature_drift_ks_stat",
+          "legendFormat": "{{feature}}",
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["finops", "mlops", "onnx", "drift"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "title": "FinOps Track B — ONNX Fraud Inference & PSI/KS Drift",
+  "uid": "finops-fraud-onnx-drift",
+  "version": 1
+}

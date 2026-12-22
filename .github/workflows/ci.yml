@@ -1,0 +1,75 @@
+name: FinOps ML & SLM Platform CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  lint-and-test:
+    name: Lint, Data Leakage, ONNX Parity & API SLO Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install API, Dev, and Track B ML dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "./apps/inference-api[dev]"
+          pip install -r ml/fraud/requirements.txt
+
+      - name: Lint with Ruff
+        run: ruff check apps/inference-api data ml scripts infra/sagemaker
+
+      - name: Build deterministic leak-free Track A & Track B datasets
+        run: |
+          python data/scripts/build_invoice_dataset.py --source synthetic --count 300 --seed 42
+          python data/scripts/build_fraud_dataset.py --source synthetic --rows 10000 --drift-rows 1500 --seed 42
+
+      - name: Train Track B champion ONNX & verify parity + drift baseline
+        run: python ml/fraud/train.py --config configs/fraud_training.yaml
+
+      - name: Verify QLoRA Track A dry-run & SageMaker dry-run
+        run: |
+          python ml/slm/train_qlora.py --config configs/qwen25_3b_qlora.yaml --dry-run
+          python infra/sagemaker/run_ephemeral_job.py --dry-run
+
+      - name: Run full pytest suite (Milestones 1-6)
+        run: pytest apps/inference-api/tests -v
+
+      - name: Verify end-to-end API <50ms p95 SLO & PSI drift trigger
+        run: |
+          python scripts/benchmark_fraud_api.py --in-process --requests 100 --max-p95-ms 50.0
+          python scripts/simulate_drift.py --in-process --samples 150
+
+  terraform-validate:
+    name: Terraform Format & Validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init (No Backend)
+        run: terraform init -backend=false
+
+      - name: Terraform Validate
+        run: terraform validate
