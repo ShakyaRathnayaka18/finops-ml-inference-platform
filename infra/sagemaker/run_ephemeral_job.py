@@ -19,8 +19,15 @@ from typing import Any
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
-# Official AWS SageMaker built-in XGBoost 1.7-1 container (us-east-1)
-DEFAULT_XGBOOST_IMAGE_URI = "683313688378.dkr.ecr.us-east-1.amazonaws.com/sagemaker-xgboost:1.7-1"
+# Official AWS SageMaker built-in XGBoost 1.7-1 container URIs by region
+XGBOOST_IMAGE_URIS: dict[str, str] = {
+    "us-east-1": "683313688378.dkr.ecr.us-east-1.amazonaws.com/sagemaker-xgboost:1.7-1",
+    "us-west-2": "246618743249.dkr.ecr.us-west-2.amazonaws.com/sagemaker-xgboost:1.7-1",
+    "ap-southeast-1": "121021644041.dkr.ecr.ap-southeast-1.amazonaws.com/sagemaker-xgboost:1.7-1",
+    "ap-southeast-2": "783357654285.dkr.ecr.ap-southeast-2.amazonaws.com/sagemaker-xgboost:1.7-1",
+    "eu-west-1": "141502667606.dkr.ecr.eu-west-1.amazonaws.com/sagemaker-xgboost:1.7-1",
+}
+DEFAULT_XGBOOST_IMAGE_URI = XGBOOST_IMAGE_URIS["us-east-1"]
 
 
 @dataclass(frozen=True)
@@ -175,20 +182,23 @@ def main() -> None:
     )
     parser.add_argument("--instance-type", default="ml.m5.large")
     parser.add_argument("--max-runtime-sec", type=int, default=600)
+    parser.add_argument("--s3-prefix", default="fraud/sagemaker", help="S3 key prefix for train/val CSVs.")
+    parser.add_argument("--no-spot", action="store_true", help="Use on-demand training when account spot quota is 0.")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
     ts = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    image_uri = XGBOOST_IMAGE_URIS.get(args.region, DEFAULT_XGBOOST_IMAGE_URI)
     cfg = SageMakerJobConfig(
         job_name=f"finops-fraud-xgb-{ts}",
         role_arn=args.role_arn,
-        image_uri=DEFAULT_XGBOOST_IMAGE_URI,
-        train_s3_uri=f"s3://{args.dataset_bucket}/fraud/v1/train.csv",
-        val_s3_uri=f"s3://{args.dataset_bucket}/fraud/v1/val.csv",
+        image_uri=image_uri,
+        train_s3_uri=f"s3://{args.dataset_bucket}/{args.s3_prefix}/train.csv",
+        val_s3_uri=f"s3://{args.dataset_bucket}/{args.s3_prefix}/val.csv",
         output_s3_uri=f"s3://{args.artifact_bucket}/sagemaker-outputs/",
         instance_type=args.instance_type,
         max_runtime_sec=args.max_runtime_sec,
-        use_spot_instances=True,
+        use_spot_instances=not args.no_spot,
     )
     result = run_ephemeral_training_job(cfg, region=args.region, dry_run=args.dry_run)
     print(json.dumps(result, indent=2))
