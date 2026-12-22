@@ -10,6 +10,8 @@ An end-to-end **Machine Learning Engineering & MLOps platform** combining two pr
 
 ## Architecture
 
+![FinOps ML & SLM Inference Platform Architecture](docs/architecture.png)
+
 ```mermaid
 flowchart LR
     DATA["Dataset Pipelines (HF CORD-v2 + Synthetic Distillation & Fraud Generator)"]
@@ -92,3 +94,15 @@ flowchart LR
 **End-to-End FastAPI Serving & Drift Verification (Milestone 3):**
 - `POST /api/v1/fraud/predict` (200 reqs, XGBoost ONNX): **p50 = `2.79 ms`**, **p95 = `7.58 ms`** (`< 50ms` SLO), **269.9 req/s**
 - Drift simulation (`scripts/simulate_drift.py`): Baseline `Max PSI = 0.0384` (`OK`) → Drifted wave `Max PSI = 9.4087` (`CRITICAL`, triggers `HighFeatureDataDriftPSI` alert & Grafana dashboard `finops-fraud-onnx-drift`)
+
+---
+
+## Live Platform Screenshots
+
+| MLflow 4-Model Leaderboard | MLflow `@champion` Model Registry |
+| :---: | :---: |
+| ![MLflow Experiments](docs/screenshots/01_mlflow_experiments.png) | ![MLflow Model Registry](docs/screenshots/02_mlflow_model_registry.png) |
+
+| FastAPI ONNX Fraud Prediction (`0.77 ms`) | Live PSI & KS-Test Drift Alert (`CRITICAL`) |
+| :---: | :---: |
+| ![FastAPI Fraud Predict](docs/screenshots/04_swagger_fraud_predict_response.png) | ![Live Drift Report](docs/screenshots/05_live_fraud_drift_critical.png) |
